@@ -168,6 +168,9 @@
   async function openGuide(id) {
     const g = S.guides.find((x) => x.id === id);
     if (!g) return;
+    // guías guardadas con el orden anterior: se pasan al orden nuevo (anexos agrupados por copia)
+    const orden = L.planFromCounts(g, L.planCounts(g));
+    if (g.plan && g.plan.length && orden.join() !== g.plan.join()) { g.plan = orden; await DB.putGuide(g); }
     S.guide = g;
     S.marks = {};
     await ensureMarks(g);
@@ -1202,7 +1205,7 @@
     const g = S.guide;
     const sh = { id: L.uid('s'), cells: new Array(L.ANEXO_CELLS).fill(null) };
     g.sheets.push(sh);
-    for (let i = 0; i < L.COPIES; i++) g.plan.push(sh.id);   // conserva las copias hechas a mano
+    { const c = L.planCounts(g); c[sh.id] = L.COPIES; g.plan = L.planFromCounts(g, c); }   // conserva las copias hechas a mano
     await saveGuide();
     S.tab = sh.id;
     if (!silent) { render(); toast('Se agregó ' + L.pageTitle(g, sh.id)); }

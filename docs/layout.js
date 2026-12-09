@@ -191,12 +191,22 @@
     return Math.max(0, Math.ceil(Math.max(0, target - FRENTE_USABLE) / ANEXO_CELLS));
   }
 
-  // Orden del documento: frente x4, hoja 5, y cada anexo x4.
+  // Orden del documento: frente x4, hoja 5, y los anexos agrupados por copia (anexo 1, anexo 2… de la copia 1, después de la copia 2…).
   function buildPlan(guide) {
     const plan = [];
     for (let i = 0; i < COPIES; i++) plan.push('F');
     if (hasHoja5(guide)) plan.push('C');
-    for (const s of guide.sheets) for (let i = 0; i < COPIES; i++) plan.push(s.id);
+    for (let i = 0; i < COPIES; i++) for (const s of guide.sheets) plan.push(s.id);   // anexos agrupados por copia
+    return plan;
+  }
+  // Orden con cualquier cantidad de copias: frentes juntos, hoja 5, y los anexos agrupados por copia
+  // (copia 1: anexo 1, anexo 2…; copia 2: anexo 1, anexo 2…).
+  function planFromCounts(guide, counts) {
+    const plan = [];
+    for (let i = 0; i < (counts.F || 0); i++) plan.push('F');
+    if (hasHoja5(guide)) plan.push('C');
+    const max = Math.max(0, ...guide.sheets.map((s) => counts[s.id] || 0));
+    for (let c = 0; c < max; c++) for (const s of guide.sheets) if ((counts[s.id] || 0) > c) plan.push(s.id);
     return plan;
   }
   function syncPlan(guide) { guide.plan = buildPlan(guide); return guide.plan; }
@@ -220,17 +230,13 @@
   // true si el documento está como se arma solo (sin copias extra ni quitadas).
   function isDefaultPlan(guide) { return buildPlan(guide).join() === guide.plan.join(); }
 
-  // Copiar hojas: inserta N veces el bloque elegido justo después de su última aparición.
+  // Copiar hojas: suma N copias de cada hoja elegida y vuelve a ordenar (frentes juntos, anexos por copia).
   function copyPages(guide, selected, times) {
-    const order = pageIds(guide).filter((id) => selected.indexOf(id) >= 0);
-    if (!order.length || times < 1) return guide.plan.slice();
-    let last = -1;
-    guide.plan.forEach((id, i) => { if (order.indexOf(id) >= 0) last = i; });
-    const block = [];
-    for (let t = 0; t < times; t++) for (const id of order) block.push(id);
-    const plan = guide.plan.slice();
-    plan.splice(last + 1, 0, ...block);
-    return plan;
+    const counts = {};
+    for (const id of guide.plan) counts[id] = (counts[id] || 0) + 1;
+    if (!selected.length || times < 1) return guide.plan.slice();
+    for (const id of selected) if (id !== 'C') counts[id] = (counts[id] || 0) + times;
+    return planFromCounts(guide, counts);
   }
 
   function newGuide(name, target, hoja5, tipo) {
@@ -326,6 +332,6 @@
     penFromLevel, DEFAULT_PEN_LEVEL, setDominante, getDominante,
     cellRect, cellCount, isDomCell, boxFor, placeMark, pageSVG, pageCellIds, pageKind, pageSize,
     uid, sheetsNeeded, buildPlan, syncPlan, newGuide, pageIds, pageTitle, countMarks, capacity, nextEmpty,
-    cellNumber, slotLabel, setSlot, getSlot, allMarkIds, planCounts, X_INSET, X_WIDTH, crossRect, copyPages, tipoOf, hasHoja5, setHoja5, isDefaultPlan
+    cellNumber, slotLabel, setSlot, getSlot, allMarkIds, planCounts, X_INSET, X_WIDTH, crossRect, copyPages, planFromCounts, tipoOf, hasHoja5, setHoja5, isDefaultPlan
   };
 })(typeof window !== 'undefined' ? window : globalThis);

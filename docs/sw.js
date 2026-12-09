@@ -1,5 +1,5 @@
 /* Marcas para guía online (GO2) - funciona sin internet una vez abierta la primera vez */
-const CACHE = 'marcas-guia-online-v1';
+const CACHE = 'marcas-guia-online-v2';
 const FILES = [
   './', './index.html', './styles.css', './app.js', './engine.js', './layout.js', './db.js', './pdfexport.js', './licencia-prueba.js',
   './lib/pdf-lib.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo-soporte-ganadero.png',

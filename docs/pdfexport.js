@@ -1,6 +1,7 @@
 /* Marcas para guía online (GO2) - exportación a PDF vectorial (nítido a cualquier zoom)
  * Cada hoja tiene la medida exacta de la GO2: frente y hoja 5 de 612 x 1000 pt,
- * anexo de 612 x 1008 pt. Orden: frente x4, hoja 5 (vacía), cada anexo x4.
+ * anexo de 612 x 1008 pt. Orden: frente x4, hoja 5 (vacía), y los anexos agrupados por copia
+ * (copia 1: anexo 1, anexo 2…; copia 2: anexo 1, anexo 2…; hasta la copia 4).
  * Los cuadritos se dibujan solo si se pide "Con líneas".
  */
 (function (global) {
@@ -19,12 +20,21 @@
     const gray = rgb(0.6, 0.6, 0.6);
     const black = rgb(0, 0, 0);
     const dom = L.getDominante();
+    // etiqueta invisible (blanca) en cada hoja de anexo: Estampado sabe qué anexo y qué copia es,
+    // aunque el celular vuelva a guardar el PDF y borre los datos internos
+    const etiq = await pdf.embedFont(global.PDFLib.StandardFonts.Helvetica);
+    const copias = {};
 
     for (const pageId of guide.plan) {
       const kind = L.pageKind(pageId);
       const P = L.SIZES[kind];
       const page = pdf.addPage([P.w, P.h]);
       if (kind === 'C') continue;   // hoja 5: comprobante, sin marcas
+      if (kind !== 'F') {
+        copias[pageId] = (copias[pageId] || 0) + 1;
+        const num = guide.sheets.findIndex((x) => x.id === pageId) + 1;
+        page.drawText('GO-ANEXO ' + num + ' COPIA ' + copias[pageId], { x: 2, y: 2, size: 3, font: etiq, color: rgb(1, 1, 1) });
+      }
       page.pushOperators(global.PDFLib.setLineJoin(global.PDFLib.LineJoinStyle.Round));
       const n = L.cellCount(kind);
       const cells = L.pageCellIds(guide, pageId);
